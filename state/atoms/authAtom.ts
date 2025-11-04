@@ -1,13 +1,4 @@
-import { atom } from 'recoil';
-import type { User } from '../../types/api.types';
-
-export const authTokenAtom = atom<string | null>({
-  key: 'authToken',
-  default: null,
-});
-
-export const currentUserAtom = atom<User | null>({
-  key: 'currentUser',
-  default: null,
-});
+// Deprecated: Replaced by AuthContext to avoid React/Recoil compatibility issues.
+// Keeping file to avoid import crashes if any leftover imports exist.
+export {};
 

@@ -1,5 +1,6 @@
 import React, { useState, useCallback, useMemo } from 'react';
-import { View, StyleSheet, SafeAreaView, TouchableOpacity, Alert } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Alert } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { SwipeCard } from '../../components/organisms/SwipeCard';
 import { ActionButton } from '../../components/molecules/ActionButton';
 import { CustomText } from '../../components/atoms/CustomText';
@@ -19,8 +20,14 @@ export default function CardsScreen() {
   const { mutate: dislikeUser, isPending: isDisliking } = useDislikeUser();
   const { logout, user } = useAuth();
 
-  const users = useMemo(() => data?.data || [], [data]);
-  const visibleCards = useMemo(() => users.slice(currentIndex, currentIndex + 4), [users, currentIndex]);
+  const users = useMemo(() => {
+    const topLevel = (data as any)?.data;
+    if (Array.isArray(topLevel)) return topLevel;
+    const nested = (data as any)?.data?.data;
+    return Array.isArray(nested) ? nested : [];
+  }, [data]);
+  const meta = useMemo(() => (data as any)?.meta ?? (data as any)?.data?.meta, [data]);
+  const visibleCards = useMemo(() => users.slice(Math.max(0, currentIndex), Math.max(0, currentIndex) + 4), [users, currentIndex]);
 
   const handleLike = useCallback((userId: number) => {
     likeUser(userId, {
@@ -28,7 +35,7 @@ export default function CardsScreen() {
         setCurrentIndex(prev => {
           const next = prev + 1;
           // Load next page when running low on cards
-          if (next >= users.length - 5 && data?.meta && data.meta.current_page < data.meta.last_page) {
+          if (next >= users.length - 5 && meta && meta.current_page < meta.last_page) {
             setPage(p => p + 1);
           }
           return next;
@@ -38,7 +45,7 @@ export default function CardsScreen() {
         Alert.alert('Error', error.response?.data?.message || 'Failed to like user');
       },
     });
-  }, [likeUser, users.length, data]);
+  }, [likeUser, users.length, meta]);
 
   const handleDislike = useCallback((userId: number) => {
     dislikeUser(userId, {
@@ -46,7 +53,7 @@ export default function CardsScreen() {
         setCurrentIndex(prev => {
           const next = prev + 1;
           // Load next page when running low on cards
-          if (next >= users.length - 5 && data?.meta && data.meta.current_page < data.meta.last_page) {
+          if (next >= users.length - 5 && meta && meta.current_page < meta.last_page) {
             setPage(p => p + 1);
           }
           return next;
@@ -56,7 +63,7 @@ export default function CardsScreen() {
         Alert.alert('Error', error.response?.data?.message || 'Failed to dislike user');
       },
     });
-  }, [dislikeUser, users.length, data]);
+  }, [dislikeUser, users.length, meta]);
 
   const handleLikeButton = useCallback(() => {
     if (visibleCards[0] && !isLiking) {

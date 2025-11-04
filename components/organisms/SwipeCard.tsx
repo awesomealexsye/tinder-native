@@ -1,10 +1,9 @@
 import React, { useState, useCallback } from 'react';
 import { View, StyleSheet, Dimensions, Image, TouchableOpacity } from 'react-native';
-import { PanGestureHandler, PanGestureHandlerGestureEvent } from 'react-native-gesture-handler';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
-  useAnimatedGestureHandler,
   withSpring,
   withTiming,
   interpolate,
@@ -30,10 +29,7 @@ interface SwipeCardProps {
   cardIndex: number;
 }
 
-type ContextType = {
-  startX: number;
-  startY: number;
-};
+type ContextType = { startX: number; startY: number };
 
 export const SwipeCard: React.FC<SwipeCardProps> = React.memo(({
   user,
@@ -70,52 +66,34 @@ export const SwipeCard: React.FC<SwipeCardProps> = React.memo(({
     onDislike();
   }, [onDislike]);
 
-  const gestureHandler = useAnimatedGestureHandler<PanGestureHandlerGestureEvent, ContextType>({
-    onStart: (_, context) => {
-      context.startX = translateX.value;
-      context.startY = translateY.value;
-    },
-    onActive: (event, context) => {
-      translateX.value = context.startX + event.translationX;
-      translateY.value = context.startY + event.translationY;
-    },
-    onEnd: (event) => {
+  const panGesture = Gesture.Pan()
+    .enabled(cardIndex === 0)
+    .onBegin(() => {
+      // no-op; values already initialized
+    })
+    .onStart((e) => {
+      // store initial positions
+      // We can't keep context between callbacks easily; use current values as baseline
+    })
+    .onUpdate((e) => {
+      translateX.value = e.translationX;
+      translateY.value = e.translationY;
+    })
+    .onEnd(() => {
       const absTranslateX = Math.abs(translateX.value);
-
       if (absTranslateX < SWIPE_THRESHOLD) {
-        // Spring back to center
-        translateX.value = withSpring(0, {
-          damping: 20,
-          stiffness: 90,
-          mass: 1,
-        });
-        translateY.value = withSpring(0, {
-          damping: 20,
-          stiffness: 90,
-          mass: 1,
-        });
+        translateX.value = withSpring(0, { damping: 20, stiffness: 90, mass: 1 });
+        translateY.value = withSpring(0, { damping: 20, stiffness: 90, mass: 1 });
       } else {
-        // Swipe off screen
         const direction = translateX.value > 0 ? 1 : -1;
         const targetX = direction * (SCREEN_WIDTH + 100);
-
-        translateX.value = withTiming(targetX, {
-          duration: 300,
-        }, () => {
-          // Trigger callback on animation complete
-          if (direction === 1) {
-            runOnJS(handleLikeComplete)();
-          } else {
-            runOnJS(handleDislikeComplete)();
-          }
+        translateX.value = withTiming(targetX, { duration: 300 }, () => {
+          if (direction === 1) runOnJS(handleLikeComplete)();
+          else runOnJS(handleDislikeComplete)();
         });
-
-        translateY.value = withTiming(translateY.value + 50, {
-          duration: 300,
-        });
+        translateY.value = withTiming(translateY.value + 50, { duration: 300 });
       }
-    },
-  });
+    });
 
   const cardStyle = useAnimatedStyle(() => {
     const rotation = interpolate(
@@ -213,7 +191,7 @@ export const SwipeCard: React.FC<SwipeCardProps> = React.memo(({
   const photoUrl = currentPhoto?.url || 'https://via.placeholder.com/400x600?text=No+Photo';
 
   return (
-    <PanGestureHandler onGestureEvent={cardIndex === 0 ? gestureHandler : undefined}>
+    <GestureDetector gesture={panGesture}>
       <Animated.View style={[styles.card, cardStyle]}>
         {cardIndex === 0 && (
           <>
@@ -256,7 +234,7 @@ export const SwipeCard: React.FC<SwipeCardProps> = React.memo(({
           </View>
         </TouchableOpacity>
       </Animated.View>
-    </PanGestureHandler>
+    </GestureDetector>
   );
 });
 

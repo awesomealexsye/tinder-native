@@ -11,7 +11,7 @@ import Animated, {
 import * as SplashScreen from 'expo-splash-screen';
 import { CustomText } from '../components/atoms/CustomText';
 import { Spinner } from '../components/atoms/Spinner';
-import { useAuth } from '../hooks/useAuth';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Colors } from '../constants/Colors';
 
 // Keep the native splash screen visible while we fetch resources
@@ -19,7 +19,6 @@ SplashScreen.preventAutoHideAsync();
 
 export default function SplashScreenPage() {
   const router = useRouter();
-  const { checkAuth } = useAuth();
   const opacity = useSharedValue(0);
   const scale = useSharedValue(0.8);
 
@@ -33,8 +32,9 @@ export default function SplashScreenPage() {
           withTiming(1, { duration: 200, easing: Easing.inOut(Easing.ease) })
         );
 
-        // Check authentication
-        const isAuthenticated = await checkAuth();
+        // Check authentication WITHOUT using Recoil to avoid provider timing
+        const token = await AsyncStorage.getItem('authToken');
+        const isAuthenticated = !!token;
         
         // Wait minimum 2 seconds for branding
         await new Promise(resolve => setTimeout(resolve, 2000));
