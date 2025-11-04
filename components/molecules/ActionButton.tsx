@@ -1,70 +1,168 @@
 import React from 'react';
-import { TouchableOpacity, StyleSheet, View } from 'react-native';
+import { TouchableOpacity, StyleSheet } from 'react-native';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
+  withSequence,
+} from 'react-native-reanimated';
+import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { Colors } from '../../constants/Colors';
 
+const AnimatedTouchable = Animated.createAnimatedComponent(TouchableOpacity);
+
 interface ActionButtonProps {
-  type: 'like' | 'nope';
+  type: 'like' | 'nope' | 'superLike' | 'rewind' | 'boost';
   onPress: () => void;
-  size?: 'small' | 'large';
+  size?: 'small' | 'medium' | 'large';
+  disabled?: boolean;
 }
 
 export const ActionButton: React.FC<ActionButtonProps> = React.memo(({
   type,
   onPress,
   size = 'large',
+  disabled = false,
 }) => {
-  const isLike = type === 'like';
-  const buttonSize = size === 'large' ? 70 : 50;
-  const iconSize = size === 'large' ? 32 : 24;
+  const scale = useSharedValue(1);
+
+  const buttonConfig = getButtonConfig(type);
+  const sizeConfig = getSizeConfig(size);
+
+  const handlePressIn = () => {
+    scale.value = withSpring(0.85, {
+      damping: 15,
+      stiffness: 300,
+    });
+  };
+
+  const handlePressOut = () => {
+    scale.value = withSequence(
+      withSpring(1.05, {
+        damping: 10,
+        stiffness: 300,
+      }),
+      withSpring(1, {
+        damping: 15,
+        stiffness: 300,
+      })
+    );
+  };
+
+  const handlePress = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    onPress();
+  };
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
 
   return (
-    <TouchableOpacity
+    <AnimatedTouchable
       style={[
         styles.button,
         {
-          width: buttonSize,
-          height: buttonSize,
-          backgroundColor: isLike ? Colors.like : Colors.nope,
+          width: sizeConfig.size,
+          height: sizeConfig.size,
+          backgroundColor: disabled ? Colors.lightGray : buttonConfig.backgroundColor,
         },
+        buttonConfig.shadow,
+        animatedStyle,
       ]}
-      onPress={onPress}
-      activeOpacity={0.8}
+      onPress={handlePress}
+      onPressIn={handlePressIn}
+      onPressOut={handlePressOut}
+      activeOpacity={0.9}
+      disabled={disabled}
     >
-      <View style={styles.iconContainer}>
-        {isLike ? (
-          <View style={[styles.heart, { width: iconSize, height: iconSize }]} />
-        ) : (
-          <View style={[styles.cross, { width: iconSize, height: iconSize }]} />
-        )}
-      </View>
-    </TouchableOpacity>
+      <Ionicons
+        name={buttonConfig.iconName as any}
+        size={sizeConfig.iconSize}
+        color={disabled ? Colors.darkGray : Colors.white}
+      />
+    </AnimatedTouchable>
   );
 });
+
+const getButtonConfig = (type: string) => {
+  const configs = {
+    like: {
+      iconName: 'heart',
+      backgroundColor: Colors.like,
+      shadow: {
+        shadowColor: Colors.like,
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.3,
+        shadowRadius: 12,
+        elevation: 8,
+      },
+    },
+    nope: {
+      iconName: 'close',
+      backgroundColor: Colors.nope,
+      shadow: {
+        shadowColor: Colors.nope,
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.3,
+        shadowRadius: 12,
+        elevation: 8,
+      },
+    },
+    superLike: {
+      iconName: 'star',
+      backgroundColor: Colors.superLike,
+      shadow: {
+        shadowColor: Colors.superLike,
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.3,
+        shadowRadius: 12,
+        elevation: 8,
+      },
+    },
+    rewind: {
+      iconName: 'arrow-undo',
+      backgroundColor: Colors.rewind,
+      shadow: {
+        shadowColor: Colors.rewind,
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.3,
+        shadowRadius: 12,
+        elevation: 8,
+      },
+    },
+    boost: {
+      iconName: 'flash',
+      backgroundColor: Colors.boost,
+      shadow: {
+        shadowColor: Colors.boost,
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.3,
+        shadowRadius: 12,
+        elevation: 8,
+      },
+    },
+  };
+
+  return configs[type as keyof typeof configs] || configs.like;
+};
+
+const getSizeConfig = (size: string) => {
+  const sizes = {
+    small: { size: 50, iconSize: 22 },
+    medium: { size: 60, iconSize: 28 },
+    large: { size: 70, iconSize: 34 },
+  };
+
+  return sizes[size as keyof typeof sizes] || sizes.large;
+};
 
 const styles = StyleSheet.create({
   button: {
     borderRadius: 100,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 8,
-  },
-  iconContainer: {
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  heart: {
-    // Simple heart representation
     backgroundColor: Colors.white,
-    borderRadius: 4,
-  },
-  cross: {
-    // Simple X representation
-    backgroundColor: Colors.white,
-    borderRadius: 4,
   },
 });
-

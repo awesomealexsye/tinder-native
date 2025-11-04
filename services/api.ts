@@ -38,7 +38,12 @@ class ApiClient {
         try {
           const token = await AsyncStorage.getItem('authToken');
           if (token && config.headers) {
-            config.headers.Authorization = `Bearer ${token}`;
+            // Remove "Bearer " prefix if token already includes it
+            const cleanToken = token.startsWith('Bearer ') ? token.substring(7) : token;
+            config.headers.Authorization = `Bearer ${cleanToken}`;
+            console.log('🔑 Request interceptor: Added auth token, URL:', config.url);
+          } else {
+            console.log('⚠️ Request interceptor: No auth token found');
           }
         } catch (error) {
           console.error('Error getting auth token:', error);
@@ -98,13 +103,29 @@ class ApiClient {
       max_age?: number;
     }
   ): Promise<PaginatedResponse<RecommendedUser>> {
-    return this.client.get('/people/recommended', {
+    const response = await this.client.get('/people/recommended', {
       params: {
         page,
         per_page: perPage,
         ...filters,
       },
     });
+    
+    // Handle nested data structure from API
+    if (response.success && response.data && typeof response.data === 'object' && 'data' in response.data) {
+      return {
+        success: response.success,
+        data: (response.data as any).data || [],
+        meta: (response.data as any).meta || {
+          current_page: 1,
+          per_page: perPage,
+          total: 0,
+          last_page: 1,
+        },
+      };
+    }
+    
+    return response;
   }
 
   async likeUser(userId: number): Promise<ApiResponse<LikeData>> {
@@ -119,12 +140,40 @@ class ApiClient {
     page: number = 1,
     perPage: number = 20
   ): Promise<PaginatedResponse<LikedUser>> {
-    return this.client.get('/people/liked', {
-      params: {
-        page,
-        per_page: perPage,
-      },
-    });
+    try {
+      console.log('📡 API: Calling getLikedUsers with page:', page, 'perPage:', perPage);
+      const response = await this.client.get('/people/liked', {
+        params: {
+          page,
+          per_page: perPage,
+        },
+      });
+      
+      console.log('📥 API: Raw response:', JSON.stringify(response, null, 2));
+      
+      // Handle nested data structure from API
+      if (response.success && response.data && typeof response.data === 'object' && 'data' in response.data) {
+        const normalized = {
+          success: response.success,
+          data: (response.data as any).data || [],
+          meta: (response.data as any).meta || {
+            current_page: 1,
+            per_page: perPage,
+            total: 0,
+            last_page: 1,
+          },
+        };
+        console.log('✅ API: Normalized response:', normalized);
+        return normalized;
+      }
+      
+      console.log('⚠️ API: Response structure not nested, returning as-is');
+      return response;
+    } catch (error: any) {
+      console.error('❌ API Error in getLikedUsers:', error);
+      console.error('Error response:', error.response?.data);
+      throw error;
+    }
   }
 }
 

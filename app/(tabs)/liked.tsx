@@ -1,5 +1,6 @@
-import React, { useState, useCallback } from 'react';
-import { View, StyleSheet, SafeAreaView, RefreshControl, Image, TouchableOpacity, Dimensions } from 'react-native';
+import React, { useState, useCallback, useEffect } from 'react';
+import { View, StyleSheet, RefreshControl, Image, TouchableOpacity, Dimensions } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { FlashList } from '@shopify/flash-list';
 import { formatDistanceToNow } from 'date-fns';
 import { CustomText } from '../../components/atoms/CustomText';
@@ -19,8 +20,18 @@ export default function LikedScreen() {
   const [selectedUser, setSelectedUser] = useState<LikedUser | null>(null);
   const { data, isLoading, error, refetch, isFetching } = useLikedUsers({ page, perPage: 20 });
 
+  // Debug logging
+  useEffect(() => {
+    console.log('📊 Liked Screen - Data:', data);
+    console.log('📊 Liked Screen - IsLoading:', isLoading);
+    console.log('📊 Liked Screen - Error:', error);
+  }, [data, isLoading, error]);
+
   const users = data?.data || [];
   const hasMore = data?.meta && data.meta.current_page < data.meta.last_page;
+  
+  console.log('👥 Liked Screen - Users array:', users);
+  console.log('👥 Liked Screen - Users count:', users.length);
 
   const handleLoadMore = useCallback(() => {
     if (hasMore && !isFetching) {
@@ -36,7 +47,9 @@ export default function LikedScreen() {
   const renderItem = useCallback(({ item }: { item: LikedUser }) => {
     const primaryPhoto = item.photos?.find(p => p.is_primary) || item.photos?.[0];
     const photoUrl = primaryPhoto?.url || 'https://via.placeholder.com/400x600?text=No+Photo';
-    const likedTime = formatDistanceToNow(new Date(item.liked_at), { addSuffix: true });
+    const likedTime = item.liked_at 
+      ? formatDistanceToNow(new Date(item.liked_at), { addSuffix: true })
+      : 'Recently';
 
     return (
       <TouchableOpacity 

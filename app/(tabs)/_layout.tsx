@@ -1,9 +1,13 @@
 import React from 'react';
-import { Text } from 'react-native';
+import { Platform } from 'react-native';
 import { Tabs } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '../../constants/Colors';
 
 export default function TabLayout() {
+  const insets = useSafeAreaInsets();
+  
   return (
     <Tabs
       screenOptions={{
@@ -12,15 +16,24 @@ export default function TabLayout() {
         tabBarInactiveTintColor: Colors.textSecondary,
         tabBarStyle: {
           backgroundColor: Colors.white,
-          borderTopWidth: 1,
-          borderTopColor: Colors.border,
-          height: 60,
-          paddingBottom: 8,
+          borderTopWidth: 0,
+          height: 60 + insets.bottom,
+          paddingBottom: insets.bottom,
           paddingTop: 8,
+          shadowColor: Colors.shadowColor,
+          shadowOffset: { width: 0, height: -2 },
+          shadowOpacity: 0.1,
+          shadowRadius: 8,
+          elevation: 8,
         },
         tabBarLabelStyle: {
-          fontSize: 12,
+          fontSize: 11,
           fontWeight: '600',
+          marginTop: 4,
+          marginBottom: Platform.OS === 'ios' ? 0 : 4,
+        },
+        tabBarIconStyle: {
+          marginTop: 4,
         },
       }}
     >
@@ -28,8 +41,12 @@ export default function TabLayout() {
         name="index"
         options={{
           title: 'Cards',
-          tabBarIcon: ({ color }) => (
-            <TabBarIcon name="flame" color={color} />
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons 
+              name={focused ? 'flame' : 'flame-outline'} 
+              size={28} 
+              color={color} 
+            />
           ),
         }}
       />
@@ -37,24 +54,15 @@ export default function TabLayout() {
         name="liked"
         options={{
           title: 'Liked',
-          tabBarIcon: ({ color }) => (
-            <TabBarIcon name="heart" color={color} />
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons 
+              name={focused ? 'heart' : 'heart-outline'} 
+              size={28} 
+              color={color} 
+            />
           ),
         }}
       />
     </Tabs>
   );
 }
-
-// Simple icon component using emoji for now
-function TabBarIcon({ name, color }: { name: string; color: string }) {
-  const icons: Record<string, string> = {
-    flame: '🔥',
-    heart: '💚',
-  };
-
-  return (
-    <Text style={{ fontSize: 24 }}>{icons[name] || '•'}</Text>
-  );
-}
-

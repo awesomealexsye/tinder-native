@@ -1,7 +1,8 @@
-import React, { useState, useCallback, useMemo } from 'react';
+import React, { useState, useCallback, useMemo, useRef } from 'react';
 import { View, StyleSheet, TouchableOpacity, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { SwipeCard } from '../../components/organisms/SwipeCard';
+import { Ionicons } from '@expo/vector-icons';
+import { SwipeCard, SwipeCardRef } from '../../components/organisms/SwipeCard';
 import { ActionButton } from '../../components/molecules/ActionButton';
 import { CustomText } from '../../components/atoms/CustomText';
 import { Spinner } from '../../components/atoms/Spinner';
@@ -19,6 +20,8 @@ export default function CardsScreen() {
   const { mutate: likeUser, isPending: isLiking } = useLikeUser();
   const { mutate: dislikeUser, isPending: isDisliking } = useDislikeUser();
   const { logout, user } = useAuth();
+  
+  const currentCardRef = useRef<SwipeCardRef>(null);
 
   const users = useMemo(() => {
     const topLevel = (data as any)?.data;
@@ -66,16 +69,16 @@ export default function CardsScreen() {
   }, [dislikeUser, users.length, meta]);
 
   const handleLikeButton = useCallback(() => {
-    if (visibleCards[0] && !isLiking) {
-      handleLike(visibleCards[0].id);
+    if (visibleCards[0] && !isLiking && currentCardRef.current) {
+      currentCardRef.current.swipeRight();
     }
-  }, [visibleCards, handleLike, isLiking]);
+  }, [visibleCards, isLiking]);
 
   const handleDislikeButton = useCallback(() => {
-    if (visibleCards[0] && !isDisliking) {
-      handleDislike(visibleCards[0].id);
+    if (visibleCards[0] && !isDisliking && currentCardRef.current) {
+      currentCardRef.current.swipeLeft();
     }
-  }, [visibleCards, handleDislike, isDisliking]);
+  }, [visibleCards, isDisliking]);
 
   const handleLogout = useCallback(() => {
     Alert.alert(
@@ -137,43 +140,63 @@ export default function CardsScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top']}>
       {/* Header */}
       <View style={styles.header}>
-        <CustomText variant="h2" color={Colors.primary} bold>
-          Tinder
+        <CustomText variant="h2" color={Colors.primary} bold style={styles.logo}>
+          tinder
         </CustomText>
         <TouchableOpacity onPress={handleLogout} style={styles.logoutButton}>
-          <CustomText variant="body" color={Colors.error}>
-            Logout
-          </CustomText>
+          <Ionicons name="log-out-outline" size={28} color={Colors.textSecondary} />
         </TouchableOpacity>
       </View>
 
       {/* Card Stack */}
       <View style={styles.cardContainer}>
-        {visibleCards.map((user, index) => (
-          <SwipeCard
-            key={user.id}
-            user={user}
-            onLike={() => handleLike(user.id)}
-            onDislike={() => handleDislike(user.id)}
-            cardIndex={index}
-          />
-        ))}
+        {visibleCards.slice(0, 3).reverse().map((user, reverseIndex) => {
+          const index = visibleCards.slice(0, 3).length - 1 - reverseIndex;
+          return (
+            <SwipeCard
+              key={user.id}
+              ref={index === 0 ? currentCardRef : null}
+              user={user}
+              onLike={() => handleLike(user.id)}
+              onDislike={() => handleDislike(user.id)}
+              cardIndex={index}
+            />
+          );
+        })}
       </View>
 
       {/* Action Buttons */}
       <View style={styles.actionsContainer}>
+        <ActionButton 
+          type="rewind" 
+          onPress={() => {}} 
+          size="medium"
+          disabled={true}
+        />
         <ActionButton 
           type="nope" 
           onPress={handleDislikeButton}
           size="large"
         />
         <ActionButton 
+          type="superLike" 
+          onPress={() => {}} 
+          size="medium"
+          disabled={true}
+        />
+        <ActionButton 
           type="like" 
           onPress={handleLikeButton}
           size="large"
+        />
+        <ActionButton 
+          type="boost" 
+          onPress={() => {}} 
+          size="medium"
+          disabled={true}
         />
       </View>
     </SafeAreaView>
@@ -190,26 +213,32 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 20,
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
+    paddingVertical: 12,
+    backgroundColor: Colors.background,
+    zIndex: 100,
+  },
+  logo: {
+    fontSize: 32,
+    letterSpacing: 1,
   },
   logoutButton: {
     padding: 8,
+    borderRadius: 20,
   },
   cardContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingVertical: 20,
   },
   actionsContainer: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    paddingVertical: 20,
-    paddingHorizontal: 40,
-    gap: 40,
+    paddingVertical: 16,
+    paddingHorizontal: 20,
+    gap: 16,
+    backgroundColor: Colors.background,
+    marginBottom: 8,
   },
   centerContent: {
     flex: 1,
