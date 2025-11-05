@@ -1,6 +1,7 @@
 import React, { useState, useCallback, useMemo, useRef } from 'react';
 import { View, StyleSheet, TouchableOpacity, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { SwipeCard, SwipeCardRef } from '../../components/organisms/SwipeCard';
 import { ActionButton } from '../../components/molecules/ActionButton';
@@ -143,9 +144,11 @@ export default function CardsScreen() {
     <SafeAreaView style={styles.container} edges={['top']}>
       {/* Header */}
       <View style={styles.header}>
-        <CustomText variant="h2" color={Colors.primary} bold style={styles.logo}>
-          tinder
-        </CustomText>
+        <Image
+          source={require('../../assets/tinder-logo.png')}
+          style={styles.logoImage}
+          contentFit="contain"
+        />
         <TouchableOpacity onPress={handleLogout} style={styles.logoutButton}>
           <Ionicons name="log-out-outline" size={28} color={Colors.textSecondary} />
         </TouchableOpacity>
@@ -217,9 +220,9 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.background,
     zIndex: 100,
   },
-  logo: {
-    fontSize: 32,
-    letterSpacing: 1,
+  logoImage: {
+    width: 120,
+    height: 40,
   },
   logoutButton: {
     padding: 8,

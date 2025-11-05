@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
-import { View, StyleSheet, Image } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
+import { Image } from 'expo-image';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -9,7 +10,6 @@ import Animated, {
   Easing,
 } from 'react-native-reanimated';
 import * as SplashScreen from 'expo-splash-screen';
-import { CustomText } from '../components/atoms/CustomText';
 import { Spinner } from '../components/atoms/Spinner';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Colors } from '../constants/Colors';
@@ -69,12 +69,10 @@ export default function SplashScreenPage() {
         <Image
           source={require('../assets/tinder-logo.png')}
           style={styles.logo}
-          resizeMode="contain"
+          contentFit="contain"
+          transition={300}
         />
-        <CustomText variant="h1" color={Colors.primary} style={styles.appName}>
-          Tinder
-        </CustomText>
-        <Spinner size="small" color={Colors.primary} style={styles.loader} />
+        <Spinner size="small" color={Colors.white} style={styles.loader} />
       </Animated.View>
     </View>
   );
@@ -83,23 +81,20 @@ export default function SplashScreenPage() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: Colors.black,
     justifyContent: 'center',
     alignItems: 'center',
   },
   content: {
     alignItems: 'center',
+    justifyContent: 'center',
   },
   logo: {
-    width: 120,
-    height: 120,
-    marginBottom: 20,
-  },
-  appName: {
-    letterSpacing: 2,
-    marginTop: 10,
+    width: 200,
+    height: 200,
+    marginBottom: 40,
   },
   loader: {
-    marginTop: 30,
+    marginTop: 20,
   },
 });

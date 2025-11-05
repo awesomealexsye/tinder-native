@@ -1,5 +1,7 @@
-import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useQueryClient } from '@tanstack/react-query';
+import { router } from 'expo-router';
+import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { api } from '../services/api';
 import type { LoginData, RegisterData, User } from '../types/api.types';
 
@@ -18,6 +20,7 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
+  const queryClient = useQueryClient();
 
   const login = useCallback(async (data: LoginData) => {
     try {
@@ -48,14 +51,44 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = useCallback(async () => {
     try {
       await api.logout();
-    } catch {
-      // ignore
+    } catch (error) {
+      console.error('Logout API error:', error);
+      // Continue with logout even if API call fails
     } finally {
-      await AsyncStorage.removeItem('authToken');
+      // Clear all storage
+      try {
+        await AsyncStorage.multiRemove([
+          'authToken',
+          // Clear any other auth-related keys if they exist
+        ]);
+        console.log('✅ Storage cleared');
+      } catch (storageError) {
+        console.error('Error clearing storage:', storageError);
+        // Fallback: clear individually if multiRemove fails
+        try {
+          await AsyncStorage.removeItem('authToken');
+        } catch (e) {
+          console.error('Error removing authToken:', e);
+        }
+      }
+      
+      // Clear React Query cache
+      try {
+        queryClient.clear();
+        console.log('✅ React Query cache cleared');
+      } catch (cacheError) {
+        console.error('Error clearing cache:', cacheError);
+      }
+      
+      // Clear state
       setToken(null);
       setUser(null);
+      
+      // Navigate to login screen
+      console.log('🔐 Navigating to login screen');
+      router.replace('/(auth)/login');
     }
-  }, []);
+  }, [queryClient]);
 
   const checkAuth = useCallback(async () => {
     try {
